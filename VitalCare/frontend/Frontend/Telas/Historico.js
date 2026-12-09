@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Dimensions, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Dimensions, ActivityIndicator, Alert, Share } from 'react-native';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import { Ionicons } from '@expo/vector-icons';
 import { LineChart } from 'react-native-chart-kit';
 import estilosHistorico from './Telas_CSS/historico_estilo';
@@ -35,6 +37,50 @@ const Historico = ({ navigation }) => {
   const [resposta, setResposta] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
+  const [exportando, setExportando] = useState(false);
+
+  const exportarRelatorio = async () => {
+    if (!idSelecionado || exportando) return;
+    setExportando(true);
+    try {
+      const url =
+        `${API_URL}/relatorios/ia` +
+        `?idDependente=${idSelecionado}&tipo=${metrica.tipo}&periodo=${periodo.api}`;
+      const r = await fetch(url, { headers: headersAutenticados() });
+      const corpo = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(corpo?.mensagem || `HTTP ${r.status}`);
+
+      const textoRelatorio = corpo?.relatorio || 'Relatório indisponível.';
+      const textoHtml = textoRelatorio
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br/>');
+
+      const dataHoje = new Date().toLocaleDateString('pt-BR');
+      const subtituloPdf =
+        periodo.api === 'dia'
+          ? `Dia ${dataHoje} • média por hora`
+          : periodo.subtitulo;
+
+      const html = `
+        <html>
+          <body style="font-family: Arial, sans-serif; padding: 24px; color: #1F2937;">
+            <h2 style="color: #1E3462; margin-bottom: 4px;">VitalCare - Relatório Médico</h2>
+            <p style="color: #6B7280; margin-top: 0;">${activeMetricFilter} • ${subtituloPdf}</p>
+            <hr style="border: none; border-top: 1px solid #E5E7EB; margin: 16px 0;" />
+            <div style="font-size: 14px; line-height: 1.6;">${textoHtml}</div>
+          </body>
+        </html>
+      `;
+
+      await Print.printAsync({ html });
+    } catch (e) {
+      Alert.alert('Erro ao exportar', e.message || 'Não foi possível gerar o relatório.');
+    } finally {
+      setExportando(false);
+    }
+  };
 
   const metrica = METRICAS[activeMetricFilter];
   const periodo = PERIODOS[activeTimeFilter];
@@ -244,9 +290,15 @@ const Historico = ({ navigation }) => {
           </View>
         </View>
 
-        <TouchableOpacity style={estilosHistorico.exportButton}>
+        <TouchableOpacity
+          style={estilosHistorico.exportButton}
+          onPress={exportarRelatorio}
+          disabled={exportando || !idSelecionado}
+        >
           <Ionicons name="download-outline" size={20} color="#fff" />
-          <Text style={estilosHistorico.exportButtonText}>Exportar Relatório Médico (PDF)</Text>
+          <Text style={estilosHistorico.exportButtonText}>
+            {exportando ? 'Gerando Relatório com IA...' : 'Exportar Relatório Médico'}
+          </Text>
         </TouchableOpacity>
       </View>
     </ScrollView>

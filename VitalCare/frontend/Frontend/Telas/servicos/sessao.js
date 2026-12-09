@@ -1,4 +1,4 @@
-const IP_SERVIDOR = 'printers-straight-vienna-bradley.trycloudflare.com';
+const IP_SERVIDOR = 'tramadol-large-trades-lovely.trycloudflare.com';
 
 export const API_URL = `https://${IP_SERVIDOR}`;
 
