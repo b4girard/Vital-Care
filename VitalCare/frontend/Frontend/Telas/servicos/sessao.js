@@ -1,4 +1,4 @@
-const IP_SERVIDOR = 'tramadol-large-trades-lovely.trycloudflare.com';
+const IP_SERVIDOR = 'critical-earning-tommy-understood.trycloudflare.com';
 
 export let API_URL = `https://${IP_SERVIDOR}`;
 
