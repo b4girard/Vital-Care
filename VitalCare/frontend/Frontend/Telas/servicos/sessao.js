@@ -1,6 +1,15 @@
 const IP_SERVIDOR = 'tramadol-large-trades-lovely.trycloudflare.com';
 
-export const API_URL = `https://${IP_SERVIDOR}`;
+export let API_URL = `https://${IP_SERVIDOR}`;
+
+export function definirApiUrl(novaUrl) {
+  let limpa = (novaUrl || '').trim().replace(/\/+$/, '');
+  if (!limpa) return;
+  if (!/^https?:\/\//i.test(limpa)) {
+    limpa = `https://${limpa}`;
+  }
+  API_URL = limpa;
+}
 
 let sessaoAtual = {
   token: null,

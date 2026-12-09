@@ -9,6 +9,7 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
+  Modal,
 } from 'react-native';
 
 import { LinearGradient } from 'expo-linear-gradient';
@@ -16,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 
 import estilosLogin from './Telas_CSS/Login_estilo';
-import { API_URL, salvarSessao } from './servicos/sessao';
+import { API_URL, salvarSessao, definirApiUrl } from './servicos/sessao';
 
 const Login = () => {
 
@@ -26,6 +27,30 @@ const Login = () => {
   const [senha, setSenha] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  const [toquesLogo, setToquesLogo] = useState(0);
+  const [modalUrlVisivel, setModalUrlVisivel] = useState(false);
+  const [urlServidor, setUrlServidor] = useState(API_URL);
+
+  const aoClicarLogo = () => {
+    const proximo = toquesLogo + 1;
+    if (proximo >= 7) {
+      setToquesLogo(0);
+      setUrlServidor(API_URL);
+      setModalUrlVisivel(true);
+    } else {
+      setToquesLogo(proximo);
+    }
+  };
+
+  const salvarUrlServidor = () => {
+    if (!urlServidor.trim()) {
+      Alert.alert('URL inválida', 'Digite o endereço do servidor.');
+      return;
+    }
+    definirApiUrl(urlServidor);
+    setModalUrlVisivel(false);
+    Alert.alert('Servidor atualizado', `Conectando em:\n${API_URL}`);
+  };
 
   const fazerLogin = async () => {
 
@@ -89,7 +114,11 @@ const Login = () => {
           style={estilosLogin.header}
         >
 
-          <View style={estilosLogin.logo}>
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={aoClicarLogo}
+            style={estilosLogin.logo}
+          >
 
             <Ionicons
               name="heart-circle"
@@ -97,7 +126,7 @@ const Login = () => {
               color="#fff"
             />
 
-          </View>
+          </TouchableOpacity>
 
           <Text style={estilosLogin.titulo}>
             VitalCare
@@ -237,6 +266,49 @@ const Login = () => {
 
       </ScrollView>
 
+      <Modal
+        visible={modalUrlVisivel}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalUrlVisivel(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
+          <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: 20 }}>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: '#1E3462', marginBottom: 8 }}>
+              Configurar Servidor
+            </Text>
+            <Text style={{ fontSize: 13, color: '#6B7280', marginBottom: 12 }}>
+              Cole a URL atual do backend (ex: https://xxx.trycloudflare.com):
+            </Text>
+            <TextInput
+              value={urlServidor}
+              onChangeText={setUrlServidor}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="https://..."
+              style={{
+                borderWidth: 1,
+                borderColor: '#D1D5DB',
+                borderRadius: 10,
+                padding: 12,
+                marginBottom: 16,
+                color: '#111827',
+              }}
+            />
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 12 }}>
+              <TouchableOpacity onPress={() => setModalUrlVisivel(false)} style={{ padding: 10 }}>
+                <Text style={{ color: '#6B7280', fontWeight: '600' }}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={salvarUrlServidor}
+                style={{ backgroundColor: '#1E3462', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}
+              >
+                <Text style={{ color: '#fff', fontWeight: '600' }}>Salvar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
 
   );
